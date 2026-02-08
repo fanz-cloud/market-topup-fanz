@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>Market Topup Fanzz</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+
+<style>
+:root{
+ --bg1:#6366f1;--bg2:#22c55e;
+ --card:rgba(255,255,255,.95);
+ --text:#0f172a;--muted:#64748b;
+ --acc:#22c55e;
+}
+.dark{
+ --card:rgba(30,41,59,.95);
+ --text:#e5e7eb;--muted:#94a3b8;
+}
+*{box-sizing:border-box}
+body{
+ margin:0;font-family:Arial;
+ min-height:100vh;
+ background:linear-gradient(135deg,var(--bg1),var(--bg2));
+ color:var(--text)
+}
+header{
+ display:flex;align-items:center;gap:12px;
+ padding:14px;color:white;
+ background:rgba(0,0,0,.25);
+ backdrop-filter:blur(10px)
+}
+header img{
+ width:48px;height:48px;border-radius:14px;
+ object-fit:cover;background:white;
+ animation:pop .8s ease
+}
+@keyframes pop{
+ from{transform:scale(.6);opacity:0}
+ to{transform:scale(1);opacity:1}
+}
+.container{
+ max-width:960px;margin:auto;padding:14px;
+ display:grid;gap:16px
+}
+@media(min-width:768px){
+ .container{grid-template-columns:1fr 1fr}
+}
+.card{
+ background:var(--card);border-radius:20px;
+ padding:16px;box-shadow:0 20px 40px rgba(0,0,0,.2)
+}
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+label{font-size:13px;font-weight:bold;color:var(--muted)}
+input,select{
+ padding:12px;border-radius:14px;
+ border:none;font-size:14px
+}
+.payinfo{
+ background:#ecfeff;padding:12px;
+ border-radius:14px;font-size:13px
+}
+.dark .payinfo{background:#0f766e;color:white}
+.total{
+ background:#eef2ff;padding:12px;
+ border-radius:14px;font-weight:bold;
+ text-align:center
+}
+button{
+ padding:12px;border-radius:14px;border:none;
+ font-weight:bold;background:var(--acc);
+ color:white;font-size:14px;cursor:pointer
+}
+.secondary{background:#334155}
+.history{font-size:13px}
+.row{display:flex;justify-content:space-between;margin:6px 0}
+footer{text-align:center;font-size:12px;color:white;opacity:.8}
+
+/* Splash */
+#splash{
+ position:fixed;inset:0;
+ background:#0f172a;color:white;
+ display:flex;flex-direction:column;
+ align-items:center;justify-content:center;
+ z-index:9999
+}
+#splash img{
+ width:90px;border-radius:24px;
+ animation:spin 1.2s ease
+}
+@keyframes spin{
+ from{transform:scale(.4) rotate(-90deg);opacity:0}
+ to{transform:scale(1) rotate(0);opacity:1}
+}
+</style>
+</head>
+
+<body>
+
+<div id="splash">
+ <img id="splashLogo">
+ <h3>Loading...</h3>
+</div>
+
+<header>
+ <img id="logo">
+ <div>
+  <b>MARKET TOPUP FANZZ</b><br>
+  <small>Fast & Trusted</small>
+ </div>
+</header>
+
+<input type="file" id="logoInput" hidden accept="image/*">
+
+<div class="container">
+
+<div class="card">
+ <div class="field">
+  <label>Jenis</label>
+  <select id="jenis" onchange="updateItem()">
+   <option value="topup">Top Up</option>
+   <option value="member">Membership</option>
+  </select>
+ </div>
+
+ <div class="field">
+  <label>Game</label>
+  <select id="game" onchange="updateItem()">
+   <option value="">Pilih Game</option>
+   <option value="ml">Mobile Legends</option>
+   <option value="ff">Free Fire</option>
+  </select>
+ </div>
+
+ <div class="field">
+  <label>Nickname</label>
+  <input id="nickname">
+ </div>
+
+ <div class="field">
+  <label>ID Game</label>
+  <input id="userid">
+ </div>
+
+ <div class="field">
+  <label>Cari Produk</label>
+  <input id="search" onkeyup="filterProduk()">
+ </div>
+
+ <div class="field">
+  <label>Produk</label>
+  <select id="item" onchange="hitungTotal()"></select>
+ </div>
+
+ <div class="field">
+  <label>Pembayaran</label>
+  <select id="pay" onchange="updatePay();hitungTotal()">
+   <option>DANA</option>
+   <option>OVO</option>
+   <option>GOPAY</option>
+   <option>QRIS</option>
+   <option>CASH</option>
+  </select>
+ </div>
+
+ <div class="payinfo" id="payinfo">Pilih metode pembayaran</div>
+ <div class="total" id="total">Total: Rp 0</div>
+
+ <button onclick="preview()">Buat Struk</button>
+ <button class="secondary" onclick="mode()">Dark / Light</button>
+</div>
+
+<div class="card">
+ <b>Riwayat Transaksi</b>
+ <div class="history" id="history">Belum ada transaksi</div>
+</div>
+
+</div>
+
+<footer>© Market Topup Fanzz</footer>
+
+<script>
+/* DATA */
+const DATA={
+ ml:[
+  ["86 Diamonds",20000],["172 Diamonds",39000],["257 Diamonds",58000],
+  ["344 Diamonds",76000],["429 Diamonds",94000],
+  ["514 Diamonds",112000],["706 Diamonds",152000],
+  ["878 Diamonds",188000],["1050 Diamonds",225000],
+  ["1412 Diamonds",300000],["2195 Diamonds",460000],
+  ["3688 Diamonds",760000],["5532 Diamonds",1120000]
+ ],
+ ff:[
+  ["100 Diamonds",18000],["210 Diamonds",36000],
+  ["355 Diamonds",60000],["720 Diamonds",120000],
+  ["1440 Diamonds",240000],["4000 Diamonds",670000]
+ ],
+ member_ml:[
+  ["Weekly Diamond Pass",30000],
+  ["Starlight Member",165000]
+ ],
+ member_ff:[
+  ["Membership Mingguan",30000],
+  ["Membership Bulanan",80000]
+ ]
+};
+
+const ADMIN={DANA:500,OVO:500,GOPAY:500,QRIS:500,CASH:1500};
+const PAYINFO={
+ DANA:"0878 1966 1875 // 0877 9523 7332",
+ OVO:"0877 9523 7332",
+ GOPAY:"0878 1966 1876",
+ QRIS:"Silakan cht admin utk minta qr",
+ CASH:"Silakan parani admin utk pembayaran"
+};
+
+let cache=[],harga=0,fee=0,dark=false;
+
+/* LOGO */
+logo.onerror=()=>logo.src="logo.png";
+logo.src=localStorage.logo||"logo.png";
+splashLogo.src=logo.src;
+setTimeout(()=>splash.remove(),1200);
+
+logo.onclick=()=>logoInput.click();
+logoInput.onchange=e=>{
+ let r=new FileReader();
+ r.onload=()=>{
+  localStorage.logo=r.result;
+  logo.src=r.result;
+  splashLogo.src=r.result;
+ };
+ r.readAsDataURL(e.target.files[0]);
+};
+
+/* LOGIC */
+function mode(){
+ dark=!dark;
+ document.body.className=dark?"dark":"";
+}
+function updateItem(){
+ item.innerHTML="";search.value="";
+ if(!game.value)return;
+ cache=jenis.value==="member"?DATA["member_"+game.value]:DATA[game.value];
+ cache.forEach(d=>{
+  item.add(new Option(d[0]+" - Rp "+d[1].toLocaleString(),d[1]));
+ });
+ hitungTotal();
+}
+function filterProduk(){
+ item.innerHTML="";
+ cache.filter(p=>p[0].toLowerCase().includes(search.value.toLowerCase()))
+ .forEach(d=>item.add(new Option(d[0]+" - Rp "+d[1].toLocaleString(),d[1])));
+ hitungTotal();
+}
+function hitungTotal(){
+ harga=parseInt(item.value||0);
+ fee=ADMIN[pay.value]||0;
+ total.innerText="Total: Rp "+(harga+fee).toLocaleString();
+}
+function updatePay(){
+ payinfo.innerHTML="<b>"+pay.value+"</b><br>"+PAYINFO[pay.value];
+}
+function preview(){
+ if(!userid.value||!nickname.value||!harga){alert("Lengkapi data");return}
+ let trx="TRX"+Date.now().toString().slice(-6);
+ let totalBayar=harga+fee;
+ let data={trx,produk:item.options[item.selectedIndex].text,total:totalBayar};
+ let h=JSON.parse(localStorage.history||"[]");
+ h.unshift(data);
+ localStorage.history=JSON.stringify(h.slice(0,10));
+ renderHistory();
+ alert("Struk dibuat ✔");
+}
+function renderHistory(){
+ let h=JSON.parse(localStorage.history||"[]");
+ history.innerHTML=h.length?h.map(d=>`<div class="row"><span>${d.trx}</span><b>Rp ${d.total.toLocaleString()}</b></div>`).join(""):"Belum ada transaksi";
+}
+renderHistory();
+</script>
+
+</body>
+  </html>
